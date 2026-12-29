@@ -46,7 +46,7 @@ def steps(d,y,items,num=True):
 def auftrag(d,y,t):
     f=font(30,'Medium'); ls=wrap(d,t,f,960); h=len(ls)*44+90
     d.rounded_rectangle((100,y,W-100,y+h),16,fill=(250,228,230))
-    d.text((130,y+20),'Dein Auftrag (10 Minuten)',font=font(28,'ExtraBold'),fill=RED)
+    d.text((130,y+20),'Dein Auftrag',font=font(28,'ExtraBold'),fill=RED)
     yy=y+64
     for ln in ls: d.text((130,yy),ln,font=f,fill=INK); yy+=44
     # checkbox
