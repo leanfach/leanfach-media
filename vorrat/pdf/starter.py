@@ -72,7 +72,7 @@ pages.append(im)
 im,d=base(2); y=label(d,250,'So nutzt du das Paket')
 y=head(d,y,'Lean heißt nicht weniger von allem.','Sondern weniger Verschwendung.')
 y=body(d,y,'Die Methoden kommen aus Fabriken wie bei Toyota. Dort geht es darum, alles wegzulassen, was keinen Wert bringt. Zuhause ist das genauso: Suchen, Warten und doppelt Kaufen bringen dir nichts.')
-y=body(d,y,'Hinter Leanfach steckt Wissen aus Wirtschaftsingenieurwesen und Lean Management, mit Zertifikat und Praxis aus Lager und Industrie. Hier bekommst du davon genau die Teile, die zuhause wirklich helfen.')
+y=body(d,y,'Hinter Leanfach steckt Wissen aus Wirtschaftsingenieurwesen und Lean Management, mit Zertifikat und Praxis aus Logistik und Industrie. Hier bekommst du davon genau die Teile, die zuhause wirklich helfen.')
 y=body(d,y,'Die Regeln für die nächsten 7 Tage:')
 y=steps(d,y+10,['Pro Tag genau eine Methode, nicht mehr.','Stell dir einen Timer auf 10 Minuten. Wenn er klingelt, hörst du auf.','Lieber klein und fertig als groß und halb. Das ist Kaizen.','Setz nach jedem Tag einen Haken in die Übersicht unten.'])
 f=font(28,'SemiBold'); x=100; yy=y+30; w=(W-200-6*12)/7
