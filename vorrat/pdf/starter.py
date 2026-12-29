@@ -1,0 +1,122 @@
+from PIL import Image, ImageDraw
+import sys
+sys.path.insert(0, '/home/claude/feiertage')
+from make import font, wrap, BG, INK, RED, GREY, logo
+W, H = 1240, 1754
+WHITE=(255,255,255); LINE=(215,208,198); GREEN=(46,139,87)
+V='/home/claude/leanfach-media/vorrat/'
+N=10; pages=[]
+def base(i):
+    im=Image.new('RGB',(W,H),BG); d=ImageDraw.Draw(im)
+    im.paste(logo.resize((110,110)),(80,70))
+    f=font(26,'SemiBold'); t=f'Lean-Starterpaket für Zuhause · Seite {i}/{N}'
+    d.text((W-80-d.textlength(t,font=f),112),t,font=f,fill=GREY)
+    f2=font(24,'SemiBold'); s='leanfach.de · @leanfach'
+    d.text(((W-d.textlength(s,font=f2))/2,H-80),s,font=f2,fill=GREY)
+    return im,d
+def lines(d,y,text,f,c,gap=1.35,x=100,maxw=1040):
+    for ln in wrap(d,text,f,maxw): d.text((x,y),ln,font=f,fill=c); y+=int(f.size*gap)
+    return y
+def label(d,y,t):
+    f=font(30,'ExtraBold'); d.rounded_rectangle((100,y,100+d.textlength(t,font=f)+40,y+56),12,fill=RED)
+    d.text((120,y+10),t,font=f,fill=BG); return y+86
+def head(d,y,a,b=''):
+    y=lines(d,y,a,font(58),INK,1.15)
+    if b: y=lines(d,y+4,b,font(58),RED,1.15)
+    return y
+def body(d,y,t): return lines(d,y+26,t,font(32,'Medium'),INK,1.45)
+def pic(im,y,name,w=1040):
+    p=Image.open(V+name).convert('RGB'); h=int(p.height*w/p.width); p=p.resize((w,h),Image.LANCZOS)
+    m=Image.new('L',(w,h),0); ImageDraw.Draw(m).rounded_rectangle((0,0,w,h),24,fill=255)
+    im.paste(p,((W-w)//2,y),m); return y+h
+def steps(d,y,items,num=True):
+    for k,t in enumerate(items):
+        f=font(30,'Medium'); ls=wrap(d,t,f,920); h=max(70,len(ls)*44+26)
+        d.rounded_rectangle((100,y,W-100,y+h),14,fill=WHITE,outline=LINE,width=2)
+        d.ellipse((120,y+h/2-22,164,y+h/2+22),fill=RED if num else GREEN)
+        if num:
+            s=str(k+1); fs=font(26,'ExtraBold')
+            d.text((142-d.textlength(s,font=fs)/2,y+h/2-16),s,font=fs,fill=BG)
+        else:
+            cy=y+h/2; d.line([(131,cy),(139,cy+9),(154,cy-9)],fill=BG,width=5,joint='curve')
+        yy=y+(h-len(ls)*44)/2
+        for ln in ls: d.text((190,yy),ln,font=f,fill=INK); yy+=44
+        y+=h+16
+    return y
+def auftrag(d,y,t):
+    f=font(30,'Medium'); ls=wrap(d,t,f,960); h=len(ls)*44+90
+    d.rounded_rectangle((100,y,W-100,y+h),16,fill=(250,228,230))
+    d.text((130,y+20),'Dein Auftrag (10 Minuten)',font=font(28,'ExtraBold'),fill=RED)
+    yy=y+64
+    for ln in ls: d.text((130,yy),ln,font=f,fill=INK); yy+=44
+    # checkbox
+    d.rounded_rectangle((W-170,y+18,W-130,y+58),6,outline=RED,width=3)
+    return y+h
+def day(i,tag,meth,a,b,intro,name,items,task,pw=720):
+    im,d=base(i); y=label(d,250,f'{tag} · {meth}'); y=head(d,y,a,b); y=body(d,y,intro)
+    if name: y=pic(im,y+24,name,pw)+20
+    else: y+=30
+    y=steps(d,y,items); e=auftrag(d,y+14,task); assert e<H-120,(i,e); pages.append(im)
+
+# 1 Cover
+im,d=base(1)
+y=head(d,300,'Lean-Starterpaket','für Zuhause.')
+y=body(d,y,'7 Tage. 7 Methoden aus der Industrie. Jeden Tag nur 10 Minuten. Danach suchst du weniger, wirfst weniger weg und hast mehr Ruhe im Kopf.')
+y=pic(im,y+50,'leanfach-vorrat-vorher-chaos.png')
+lines(d,y+50,'Lean Einfach Erklärt.',font(40),RED)
+pages.append(im)
+
+# 2 So funktioniert es
+im,d=base(2); y=label(d,250,'So nutzt du das Paket')
+y=head(d,y,'Lean heißt nicht weniger von allem.','Sondern weniger Verschwendung.')
+y=body(d,y,'Die Methoden kommen aus Fabriken wie bei Toyota. Dort geht es darum, alles wegzulassen, was keinen Wert bringt. Zuhause ist das genauso: Suchen, Warten und doppelt Kaufen bringen dir nichts.')
+y=body(d,y,'Die Regeln für die nächsten 7 Tage:')
+y=steps(d,y+10,['Pro Tag genau eine Methode, nicht mehr.','Stell dir einen Timer auf 10 Minuten. Wenn er klingelt, hörst du auf.','Lieber klein und fertig als groß und halb. Das ist Kaizen.','Setz nach jedem Tag einen Haken in die Übersicht unten.'])
+f=font(28,'SemiBold'); x=100; yy=y+30; w=(W-200-6*12)/7
+for k,t in enumerate(['Mo','Di','Mi','Do','Fr','Sa','So']):
+    xx=x+k*(w+12); d.rounded_rectangle((xx,yy,xx+w,yy+120),14,fill=WHITE,outline=LINE,width=2)
+    d.text((xx+w/2-d.textlength(f'Tag {k+1}',font=f)/2,yy+14),f'Tag {k+1}',font=f,fill=GREY)
+    d.rounded_rectangle((xx+w/2-20,yy+62,xx+w/2+20,yy+102),6,outline=RED,width=3)
+pages.append(im)
+
+# 3 Muda
+im,d=base(3); y=label(d,250,'Tag 1 · Muda')
+y=head(d,y,'Erst sehen,','wo deine Zeit verschwindet.')
+y=body(d,y,'Muda heißt Verschwendung. In der Industrie unterscheidet man sieben Arten. Alle gibt es auch zuhause:')
+items=[('Transport','Wäsche wandert dreimal durch die Wohnung, bevor sie im Schrank liegt.'),('Bestände','Vorräte, die hinten im Schrank ablaufen.'),('Bewegung','Suchen nach Schlüssel, Schere oder Ladekabel.'),('Warten','Du stehst neben der Waschmaschine und wartest aufs Piepen.'),('Überproduktion','Zu viel gekocht, der Rest landet im Müll.'),('Überbearbeitung','Das Hemd gebügelt, das dann unter dem Pulli verschwindet.'),('Fehler','Eine Zutat vergessen, also zweimal einkaufen.')]
+yy=y+20
+for k,(a,b) in enumerate(items):
+    d.rounded_rectangle((100,yy,W-100,yy+112),14,fill=WHITE,outline=LINE,width=2)
+    d.text((130,yy+16),f'{k+1}  {a}',font=font(30,'ExtraBold'),fill=RED)
+    d.text((130,yy+62),b,font=font(26,'Medium'),fill=INK); yy+=124
+auftrag(d,yy+10,'Geh mit offenen Augen durch deinen Tag und schreib drei Verschwendungen auf, die dich am meisten nerven.')
+pages.append(im)
+
+day(4,'Tag 2','5S','Ordnung, die bleibt.','Ein Schrank, fünf Schritte.','5S ist das Ordnungssystem der Industrie. Fang mit einem einzigen Schrank oder einer Schublade an.','leanfach-vorrat-kleiderschrank.png',['Sortieren: Raus, was du ein Jahr nicht benutzt hast.','Systematisieren: Fester Platz für alles, Häufiges nach vorne.','Säubern: Kurz auswischen und Kaputtes entdecken.','Standardisieren: Fächer beschriften, damit alles zurückfindet.','Selbstdisziplin: Einmal pro Woche 5 Minuten nachschauen.'],'Such dir einen Schrank oder eine Schublade aus und geh die fünf Schritte durch.',pw=560)
+day(5,'Tag 3','FIFO','Was zuerst reinkommt,','kommt zuerst raus.','FIFO heißt First In, First Out. Im Lager sorgt es dafür, dass nichts liegen bleibt. Im Kühlschrank verhindert es, dass Essen hinten schlecht wird.','leanfach-vorrat-kuehlschrank.png',['Neue Einkäufe immer nach hinten stellen, Älteres nach vorne.','Ein Fach als „Zuerst essen“ markieren.','Angebrochenes sofort sichtbar in dieses Fach.'],'Räum deinen Kühlschrank einmal nach FIFO um und richte das „Zuerst essen“-Fach ein.')
+day(6,'Tag 4','Poka-Yoke','Mach Fehler','unmöglich.','Poka-Yoke heißt: Statt dich mehr anzustrengen, baust du den Fehler einfach weg. In Fabriken passen Teile zum Beispiel nur richtig herum in die Maschine.',None,['Ein fester Platz für Schlüssel und Geldbeutel direkt an der Haustür, zum Beispiel eine Schale.','Ein fester Ladeplatz für das Handy, an dem das Kabel immer liegen bleibt.','Was du morgen brauchst, abends direkt vor die Tür oder auf die Tasche legen.','Eine kurze Checkliste an der Tür: Herd aus, Fenster zu, Schlüssel dabei.'],'Such dir den Fehler aus, der dir am häufigsten passiert, und richte heute einen festen Platz dafür ein.')
+day(7,'Tag 5','Kanban','Nachkaufen, bevor es','ausgeht.','Kanban ist ein Signal, das sagt: Jetzt nachfüllen. In der Fabrik ist das eine Karte, zuhause reicht eine Liste, die immer am selben Ort hängt.','leanfach-vorrat-kanban-zuhause.png',['Eine Einkaufsliste an einen festen Platz hängen, zum Beispiel an den Kühlschrank.','Regel: Wer das Letzte nimmt, schreibt es sofort auf.','Bei Vorräten die letzte Packung als Signal nutzen: Wird sie angebrochen, kommt sie auf die Liste.'],'Häng heute deine Liste auf und erklär die Regel allen, die mit dir wohnen.')
+day(8,'Tag 6','Standard','Ein Platz für','jedes Papier.','Ein Standard ist der beste bekannte Ablauf, aufgeschrieben, damit man nicht jedes Mal neu nachdenkt. Bei Post und Papierkram spart das viel Sucherei.','leanfach-vorrat-papierkram.png',['Ein einziges Eingangsfach für alles, was neu reinkommt.','Einmal pro Woche leeren: erledigen, abheften oder wegwerfen.','Drei Ordner reichen für den Anfang: Wohnen, Arbeit und Finanzen, Sonstiges.'],'Richte dein Eingangsfach ein und sortiere den Stapel, der gerade herumliegt.')
+# 9 Kaizen Rueckblick
+im,d=base(9); y=label(d,250,'Tag 7 · Kaizen')
+y=head(d,y,'Jeden Tag ein bisschen','besser.')
+y=body(d,y,'Kaizen heißt kontinuierliche Verbesserung. Kleine Schritte, die du wirklich machst, bringen mehr als große Pläne. Zum Abschluss schaust du ehrlich zurück, wie bei einem PDCA-Kreis: planen, machen, prüfen, anpassen.')
+qs=['Welche Methode hat mir diese Woche am meisten gebracht?','Was hat nicht geklappt, und woran lag das?','Welchen einen Schritt mache ich nächste Woche weiter?']
+yy=y+40
+for k,q in enumerate(qs):
+    d.text((100,yy),f'{k+1}. {q}',font=font(30,'ExtraBold'),fill=INK); yy+=60
+    for r in range(3): d.line((100,yy+40,W-100,yy+40),fill=LINE,width=3); yy+=60
+    yy+=30
+auftrag(d,yy,'Beantworte die drei Fragen schriftlich. Es dauert keine 10 Minuten.')
+pages.append(im)
+# 10 Abschluss
+im,d=base(10)
+y=head(d,330,'Geschafft!','Und jetzt?')
+y=body(d,y,'Du hast in einer Woche sieben Methoden ausprobiert, mit denen Fabriken auf der ganzen Welt arbeiten. Behalte die, die dir geholfen haben, und mach sie zur Gewohnheit.')
+y=steps(d,y+30,['Jede Woche neue Lean-Tipps für Alltag und Job auf Instagram, TikTok und YouTube: @leanfach','Schreib uns, welche Methode bei dir am besten funktioniert hat. Wir lesen alles.','Mehr auf leanfach.de'],num=False)
+lines(d,y+80,'Lean Einfach Erklärt.',font(52),RED)
+pages.append(im)
+out='/home/claude/pdf/leanfach-lean-starterpaket.pdf'
+pages[0].save(out,save_all=True,append_images=pages[1:],resolution=150)
+for k,p in enumerate(pages): p.save(f'/home/claude/pdf/p{k+1:02d}.png')
+print('ok',len(pages))
